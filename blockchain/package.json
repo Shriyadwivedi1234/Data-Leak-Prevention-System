@@ -1,0 +1,18 @@
+{
+  "name": "dlp-blockchain",
+  "version": "1.0.0",
+  "description": "Smart Contracts for DLP System",
+  "scripts": {
+    "compile": "truffle compile",
+    "migrate": "truffle migrate --network development --reset",
+    "migrate:prod": "truffle migrate --network production",
+    "test": "truffle test"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^4.9.5"
+  },
+  "devDependencies": {
+    "truffle": "^5.11.5"
+  }
+}
+

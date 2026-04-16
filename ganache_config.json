@@ -1,0 +1,22 @@
+{
+  "port": 8545,
+  "networkId": 1337,
+  "gasLimit": 10000000,
+  "gasPrice": "20000000000",
+  "accounts": [
+    {
+      "secretKey": "0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d",
+      "balance": "0x200000000000000000000"
+    }
+  ],
+  "mnemonic": "myth like bonus scare over problem client lizard pioneer submit female collect",
+  "chainId": 1337,
+  "hardfork": "istanbul",
+  "allowUnlimitedContractSize": true,
+  "logging": {
+    "verbose": true
+  },
+  "database": {
+    "dbPath": "./ganache-db"
+  }
+}

@@ -1,0 +1,27 @@
+# Node
+node_modules/
+
+# Env
+.env
+backend/.env
+frontend/.env
+
+# Logs
+logs
+*.log
+
+# Ganache
+ganache-db/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+build/
+dist/
+
+# Secrets
+*.key
+*.pem
+*.json (⚠️ only if contains secrets)

@@ -1,0 +1,16 @@
+{
+  "name": "blockchain-dlp-system",
+  "version": "1.0.0",
+  "description": "Complete DLP System with Blockchain",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install && cd ../blockchain && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm start",
+    "dev:ganache": "ganache --port 8545 --chain.chainId 1337 --chain.networkId 1337 --miner.blockGasLimit 10000000 --wallet.totalAccounts 10 --wallet.mnemonic \"myth like bonus scare over problem client lizard pioneer submit female collect\" --wallet.accountKeysPath accounts.json --database.dbPath ./ganache-db",
+    "deploy:contract": "cd blockchain && truffle migrate --network development --reset",
+    "start:all": "concurrently \"npm run dev:ganache\" \"npm run dev:backend\" \"npm run dev:frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
