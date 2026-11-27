@@ -15,33 +15,44 @@ const { transporter, sendAdminNotification } = require('../services/emailService
 // ✅ Register User
 router.post('/register', async (req, res) => {
     try {
-        const { walletAddress, email, role } = req.body;
+        const { walletAddress, email, role, txHash } = req.body;
+
+        // Validate wallet address format
+        if (!web3.utils.isAddress(walletAddress)) {
+            return res.status(400).json({ error: 'Invalid wallet address format' });
+        }
+
+        // Normalize address to checksum format
+        const normalizedAddress = web3.utils.toChecksumAddress(walletAddress);
 
         const existingUser = await User.findOne({
-            $or: [{ walletAddress }, { email }]
+            $or: [{ walletAddress: normalizedAddress }, { email }]
         });
 
         if (existingUser) {
             return res.status(400).json({ error: 'User already registered' });
         }
 
-        if (!contract) {
-            return res.status(500).json({ error: 'Smart contract not initialized' });
+        // Verify blockchain transaction if provided
+        let blockchainVerified = false;
+        if (txHash && contract) {
+            try {
+                const receipt = await web3.eth.getTransactionReceipt(txHash);
+                if (receipt && receipt.status) {
+                    blockchainVerified = true;
+                }
+            } catch (err) {
+                console.log('Could not verify blockchain transaction:', err.message);
+            }
         }
 
-        const receipt = await contract.methods.registerUser(email, role)
-            .send({
-                from: walletAddress,
-                gas: 500000,
-                gasPrice: await web3.eth.getGasPrice()
-            });
-
         const user = new User({
-            walletAddress,
+            walletAddress: normalizedAddress,
             email,
             role,
             isApproved: false,
-            isActive: true
+            isActive: true,
+            blockchainVerified
         });
 
         await user.save();
@@ -55,21 +66,22 @@ router.post('/register', async (req, res) => {
                 title: 'New User Registration',
                 message: `${email} has requested access`,
                 priority: 'high',
-                data: { walletAddress, email, role }
+                data: { walletAddress: normalizedAddress, email, role }
             });
         }
 
         if (transporter) {
-            await sendAdminNotification(email, walletAddress);
+            await sendAdminNotification(email, normalizedAddress);
         }
 
         res.json({
             success: true,
             message: 'Registration submitted. Awaiting admin approval.',
-            transactionHash: receipt.transactionHash
+            blockchainVerified
         });
 
     } catch (error) {
+        console.error('Registration error:', error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -80,7 +92,13 @@ router.post('/login', async (req, res) => {
     try {
         const { walletAddress } = req.body;
 
-        const user = await User.findOne({ walletAddress });
+        // Validate and normalize wallet address
+        if (!web3.utils.isAddress(walletAddress)) {
+            return res.status(400).json({ error: 'Invalid wallet address format' });
+        }
+        const normalizedAddress = web3.utils.toChecksumAddress(walletAddress);
+
+        const user = await User.findOne({ walletAddress: normalizedAddress });
 
         if (!user) {
             return res.status(404).json({
@@ -96,7 +114,7 @@ router.post('/login', async (req, res) => {
 
         if (contract) {
             const isAuthorized = await contract.methods
-                .isUserAuthorized(walletAddress)
+                .isUserAuthorized(normalizedAddress)
                 .call();
 
             if (!isAuthorized) {
@@ -111,7 +129,7 @@ router.post('/login', async (req, res) => {
 
         const token = jwt.sign(
             {
-                walletAddress,
+                walletAddress: normalizedAddress,
                 role: user.role,
                 email: user.email
             },
@@ -123,7 +141,7 @@ router.post('/login', async (req, res) => {
             success: true,
             token,
             user: {
-                walletAddress,
+                walletAddress: normalizedAddress,
                 email: user.email,
                 role: user.role
             }

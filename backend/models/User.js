@@ -34,6 +34,10 @@ const userSchema = new mongoose.Schema({
     approvedAt: Date,
     approvedBy: String,
     lastLogin: Date,
+    blockchainVerified: {
+        type: Boolean,
+        default: false
+    },
     profile: {
         firstName: String,
         lastName: String,

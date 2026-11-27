@@ -5,6 +5,35 @@ import { Shield, Users, File, Activity, Bell, Download, Upload, CheckCircle, XCi
 // API Configuration - UPDATE THIS TO YOUR PORT
 const API_BASE = 'http://localhost:5000/api';
 const GANACHE_RPC = 'http://127.0.0.1:8545'; // Your Ganache CLI port
+const CONTRACT_ADDRESS = '0xe78A0F7E598Cc8b0Bb87894B0F60dD2a88d6a8Ab'; // From .env
+
+// Contract ABI (minimal for registerUser)
+const CONTRACT_ABI = [
+  {
+    "inputs": [
+      {"internalType": "string", "name": "_email", "type": "string"},
+      {"internalType": "string", "name": "_role", "type": "string"}
+    ],
+    "name": "registerUser",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [{"internalType": "address", "name": "_userAddress", "type": "address"}],
+    "name": "isUserAuthorized",
+    "outputs": [{"internalType": "bool", "name": "", "type": "bool"}],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "admin",
+    "outputs": [{"internalType": "address", "name": "", "type": "address"}],
+    "stateMutability": "view",
+    "type": "function"
+  }
+];
 
 const DLPSystem = () => {
   const [currentView, setCurrentView] = useState('login');
@@ -94,8 +123,10 @@ const DLPSystem = () => {
       const networkId = await web3Instance.eth.net.getId();
       console.log('Connected to network:', networkId);
       
-      // Load contract ABI (you'll need to import this)
-      // For now, we'll handle this through API calls
+      // Initialize contract
+      const contractInstance = new web3Instance.eth.Contract(CONTRACT_ABI, CONTRACT_ADDRESS);
+      setContract(contractInstance);
+      console.log('Contract initialized at:', CONTRACT_ADDRESS);
       
       return true;
     } catch (error) {
@@ -205,7 +236,38 @@ const DLPSystem = () => {
       return;
     }
 
+    if (!contract) {
+      addNotification('Contract not initialized. Please reconnect wallet.', 'error');
+      return;
+    }
+
     setLoading(true);
+    let txHash = null;
+    
+    try {
+      // Step 1: Register on blockchain via MetaMask
+      addNotification('Please confirm the transaction in MetaMask...', 'info');
+      
+      const tx = await contract.methods.registerUser(email, role).send({
+        from: walletAddress,
+        gas: 500000
+      });
+      
+      txHash = tx.transactionHash;
+      console.log('Blockchain registration successful:', txHash);
+      addNotification('Blockchain registration confirmed!', 'success');
+    } catch (blockchainError) {
+      console.error('Blockchain registration error:', blockchainError);
+      if (blockchainError.code === 4001) {
+        addNotification('Transaction rejected by user', 'error');
+        setLoading(false);
+        return;
+      }
+      // Continue with backend registration even if blockchain fails
+      addNotification('Blockchain registration failed, continuing with backend registration...', 'warning');
+    }
+
+    // Step 2: Register on backend
     try {
       const response = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
@@ -213,7 +275,8 @@ const DLPSystem = () => {
         body: JSON.stringify({
           walletAddress,
           email,
-          role
+          role,
+          txHash
         })
       });
 
@@ -226,8 +289,8 @@ const DLPSystem = () => {
         addNotification(data.error || 'Registration failed', 'error');
       }
     } catch (error) {
-      console.error('Registration error:', error);
-      addNotification('Registration failed: ' + error.message, 'error');
+      console.error('Backend registration error:', error);
+      addNotification('Backend registration failed: ' + error.message, 'error');
     } finally {
       setLoading(false);
     }
